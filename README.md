@@ -18,7 +18,8 @@ The local `.env` created during setup already contains random development secret
 It is ignored by Git. MongoDB is bound to `127.0.0.1:27027`, uses a named Docker
 volume, and requires no Atlas account. It is deliberately only reachable locally.
 The backend runs at `http://localhost:6969`; `/health` checks database connectivity
-and session configuration.
+and session configuration. Local recovery emails appear in Mailpit at
+`http://localhost:8025` and are never sent to real inboxes.
 
 In the frontend directory, set `.env.local`:
 
@@ -27,8 +28,10 @@ NEXT_PUBLIC_API_BASE_URL=http://localhost:6969
 ```
 
 Then run `npm ci` and `npm run dev`. Open `http://localhost:3000/register`.
-Registration, login, profiles, tasks and referrals use MongoDB. Password-recovery
-emails additionally require working SMTP settings and `RECOVERY_SECRET`.
+Registration, login, profiles, tasks and referrals use MongoDB. For local password
+recovery, set the `SMTP_*` values in `.env.local.example` in your ignored `.env`,
+restart `go run .`, and use `/forgot-password` on the frontend. In production,
+replace Mailpit with a real SMTP service and configure `RECOVERY_SECRET`.
 
 Stop MongoDB with `docker compose -f docker-compose.local.yml down`. Account data
 survives this command. Do not add `-v` unless you intend to erase the local database.
