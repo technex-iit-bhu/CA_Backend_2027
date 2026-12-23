@@ -1,6 +1,7 @@
 package main
 
 import (
+	"CA_Portal_backend/config"
 	"CA_Portal_backend/database"
 	"CA_Portal_backend/router"
 	"log"
@@ -8,6 +9,9 @@ import (
 )
 
 func main() {
+	if config.Config("JWT_SECRET") == "" {
+		log.Fatal("JWT_SECRET is not configured")
+	}
 	if err := database.Init(); err != nil {
 		log.Fatal("unable to connect to database: ", err)
 	}

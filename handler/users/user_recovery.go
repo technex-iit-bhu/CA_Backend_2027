@@ -65,7 +65,7 @@ func ResetPassword(c *fiber.Ctx) error {
 		return c.Status(401).JSON(fiber.Map{"message": "Invalid or expired token"})
 	}
 
-	if !utils.IsSafe(req.NewPassword) {
+	if len(req.NewPassword) > 72 || !utils.IsSafe(req.NewPassword) {
 		return c.Status(400).JSON(fiber.Map{
 			"message": "Password must contain 8 characters, 1 uppercase & 1 lowercase letter, 1 number and 1 special character",
 		})

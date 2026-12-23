@@ -5,6 +5,7 @@ import (
 	"CA_Portal_backend/handler"
 	task_handler "CA_Portal_backend/handler/tasks"
 	user_handler "CA_Portal_backend/handler/users"
+	"CA_Portal_backend/middleware"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
@@ -30,6 +31,7 @@ func Route(app *fiber.App) {
 	}))
 
 	app.Get("/", handler.Hello)
+	app.Get("/health", handler.Health)
 
 	api := app.Group("/api", logger.New())
 	api.Get("/", handler.Hello)
@@ -51,15 +53,15 @@ func Route(app *fiber.App) {
 
 	tasks := api.Group("/tasks")
 	tasks.Get("/", task_handler.GetAllTasks)
-	tasks.Post("/create", task_handler.CreateTask)
+	tasks.Post("/create", middleware.RequireAdmin, task_handler.CreateTask)
 	tasks.Get("/task/:task_id", task_handler.GetTask)
-	tasks.Post("/update/:task_id", task_handler.UpdateTask)
-	tasks.Delete("/task/:task_id", task_handler.DeleteTask)
+	tasks.Post("/update/:task_id", middleware.RequireAdmin, task_handler.UpdateTask)
+	tasks.Delete("/task/:task_id", middleware.RequireAdmin, task_handler.DeleteTask)
 
 	submissions := api.Group("/submissions")
 	submissions.Post("/submit", task_handler.SubmitTask)
 	submissions.Get("/get_user_submissions", task_handler.GetUserSubmissions)
-	submissions.Get("/verify/:submission_id", task_handler.VerifySubmission)
-	submissions.Get("/all", task_handler.GetAllSubmissions)
-	submissions.Post("/comment/:submission_id", task_handler.AddAdminComment)
+	submissions.Get("/verify/:submission_id", middleware.RequireAdmin, task_handler.VerifySubmission)
+	submissions.Get("/all", middleware.RequireAdmin, task_handler.GetAllSubmissions)
+	submissions.Post("/comment/:submission_id", middleware.RequireAdmin, task_handler.AddAdminComment)
 }

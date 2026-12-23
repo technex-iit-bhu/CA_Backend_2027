@@ -3,6 +3,7 @@ package user
 import (
 	"CA_Portal_backend/database"
 	"CA_Portal_backend/models"
+	"CA_Portal_backend/utils"
 	"context"
 	"strings"
 	"time"
@@ -13,6 +14,10 @@ import (
 )
 
 func SetReferral(c *fiber.Ctx) error {
+	username, status, authErr := utils.ExtractBearerUsername(c)
+	if authErr != nil {
+		return c.Status(status).JSON(fiber.Map{"message": authErr.Error()})
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
@@ -45,7 +50,9 @@ func SetReferral(c *fiber.Ctx) error {
 	ca_id := code[index+4:]
 	filter := bson.D{{Key: "ca_id", Value: ca_id}}
 
-	username := strings.TrimSpace(strings.ToLower(body.Username))
+	if body.Username != "" && strings.TrimSpace(strings.ToLower(body.Username)) != username {
+		return c.Status(403).JSON(fiber.Map{"message": "Cannot update another account"})
+	}
 	currentUserFilter := bson.D{{Key: "username", Value: username}}
 	currentUser := new(models.User)
 	if err := db.Collection("users").FindOne(ctx, currentUserFilter).Decode(currentUser); err != nil {
@@ -86,7 +93,7 @@ func SetReferral(c *fiber.Ctx) error {
 	}
 
 	return c.JSON(fiber.Map{
-		"message": "Updated Referral Successfully",
-		"user":    user,
+		"message":       "Updated Referral Successfully",
+		"referral_code": body.ReferralCode,
 	})
 }

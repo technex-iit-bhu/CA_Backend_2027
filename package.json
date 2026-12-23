@@ -1,0 +1,14 @@
+{
+  "name": "technex-ca-backend-cloudflare",
+  "private": true,
+  "scripts": {
+    "dev:cloudflare": "wrangler dev",
+    "deploy:cloudflare": "wrangler deploy",
+    "check:cloudflare": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261217.1",
+    "typescript": "~5.9.3",
+    "wrangler": "4.177.0"
+  }
+}

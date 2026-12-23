@@ -7,6 +7,9 @@ import (
 	"CA_Portal_backend/utils"
 	"context"
 	"encoding/json"
+	"errors"
+	"net/mail"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -14,6 +17,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
+	"go.mongodb.org/mongo-driver/mongo"
 )
 
 type registerRequest struct {
@@ -101,6 +105,14 @@ func CreateUser(c *fiber.Ctx) error {
 			"message": "Name, username, email, phone, and institute are required.",
 		})
 	}
+	address, emailErr := mail.ParseAddress(email)
+	if !regexp.MustCompile(`^[a-z0-9_]{3,20}$`).MatchString(username) || emailErr != nil || address.Address != email ||
+		!regexp.MustCompile(`^[0-9]{10}$`).MatchString(phone) || !regexp.MustCompile(`^[0-9]{10}$`).MatchString(whatsapp) {
+		return c.Status(400).JSON(fiber.Map{"message": "Use a valid email, a 3–20 character username, and 10-digit phone numbers."})
+	}
+	if len(req.Password) > 72 {
+		return c.Status(400).JSON(fiber.Map{"message": "Password must be at most 72 bytes."})
+	}
 
 	if !utils.IsSafe(req.Password) {
 		return c.Status(400).JSON(fiber.Map{
@@ -109,7 +121,13 @@ func CreateUser(c *fiber.Ctx) error {
 		})
 	}
 
-	ctx := context.Background()
+	// Validate session configuration before saving an account.
+	token, err := utils.SerialiseUser(username)
+	if err != nil {
+		return c.Status(503).JSON(fiber.Map{"message": "Registration is temporarily unavailable"})
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
 	db, err := database.Connect()
 	if err != nil {
 		return c.Status(500).JSON(fiber.Map{"message": err.Error()})
@@ -122,18 +140,24 @@ func CreateUser(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{
 			"message": "Username already exists!!",
 		})
+	} else if !errors.Is(err, mongo.ErrNoDocuments) {
+		return c.Status(503).JSON(fiber.Map{"message": "Unable to check account availability"})
 	}
 
 	if err = collection.FindOne(ctx, bson.D{{Key: "email", Value: email}}).Decode(&existingUser); err == nil {
 		return c.Status(400).JSON(fiber.Map{
 			"message": "Email already exists!!",
 		})
+	} else if !errors.Is(err, mongo.ErrNoDocuments) {
+		return c.Status(503).JSON(fiber.Map{"message": "Unable to check account availability"})
 	}
 
 	if err = collection.FindOne(ctx, bson.D{{Key: "phoneNumber", Value: phone}}).Decode(&existingUser); err == nil {
 		return c.Status(400).JSON(fiber.Map{
 			"message": "Phone number already exists!!",
 		})
+	} else if !errors.Is(err, mongo.ErrNoDocuments) {
+		return c.Status(503).JSON(fiber.Map{"message": "Unable to check account availability"})
 	}
 
 	now := time.Now()
@@ -184,6 +208,9 @@ func CreateUser(c *fiber.Ctx) error {
 
 	r, err := collection.InsertOne(ctx, user)
 	if err != nil {
+		if mongo.IsDuplicateKeyError(err) {
+			return c.Status(409).JSON(fiber.Map{"message": "Username, email, or phone number already exists"})
+		}
 		return c.Status(500).JSON(fiber.Map{
 			"error":   err.Error(),
 			"message": "Failed to create user!!",
@@ -200,13 +227,6 @@ func CreateUser(c *fiber.Ctx) error {
 			bson.D{{Key: "_id", Value: referrerID}},
 			bson.D{{Key: "$inc", Value: bson.D{{Key: "referral_count", Value: 1}}}},
 		)
-	}
-
-	token, err := utils.SerialiseUser(user.Username)
-	if err != nil {
-		return c.Status(500).JSON(fiber.Map{
-			"message": "Account created but failed to generate session token",
-		})
 	}
 
 	rank, tasksDone := services.GetUserRankAndTasks(ctx, db, user)

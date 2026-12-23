@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "technex-ca-backend-2027",
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-12-23",
+  "observability": { "enabled": true },
+  "containers": [{
+    "class_name": "CABackend",
+    "scheduling_policy": "durable_object",
+    "images": { "base": { "dockerfile": "./Dockerfile" } }
+  }],
+  "durable_objects": {
+    "bindings": [{ "name": "BACKEND", "class_name": "CABackend" }]
+  },
+  "exports": { "CABackend": { "type": "durable-object", "storage": "sqlite" } },
+  "vars": {
+    "MONGO_DB_NAME": "ca_portal",
+    "ADMIN_USERNAMES": "",
+    "SMTP_PORT": "587"
+  }
+}

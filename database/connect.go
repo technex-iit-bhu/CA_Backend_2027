@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
@@ -42,6 +43,22 @@ func initLocked() error {
 	if err = c.Ping(ctx, nil); err != nil {
 		_ = c.Disconnect(context.Background())
 		return err
+	}
+	dbName := config.Config("MONGO_DB_NAME")
+	if dbName == "" {
+		dbName = "ca_portal"
+	}
+	// Database constraints also prevent duplicate accounts from concurrent requests.
+	indexes := []mongo.IndexModel{}
+	for _, field := range []string{"username", "email", "phoneNumber"} {
+		indexes = append(indexes, mongo.IndexModel{
+			Keys:    bson.D{{Key: field, Value: 1}},
+			Options: options.Index().SetUnique(true).SetName("unique_" + field),
+		})
+	}
+	if _, err = c.Database(dbName).Collection("users").Indexes().CreateMany(ctx, indexes); err != nil {
+		_ = c.Disconnect(context.Background())
+		return fmt.Errorf("create user uniqueness indexes (check existing duplicate accounts): %w", err)
 	}
 
 	client = c
