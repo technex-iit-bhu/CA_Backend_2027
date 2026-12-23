@@ -76,8 +76,8 @@ account, and a MongoDB deployment reachable from the container. Check the MongoD
 network access rules for your chosen hosting arrangement before deployment.
 
 1. Install the deployment tools with `npm ci`, then run `npm run check:cloudflare`.
-2. Set `CORS_ORIGINS` and `FRONTEND_URL` in `wrangler.jsonc` to the real frontend
-   origin. Set `MONGO_DB_NAME` to your intended production database.
+2. `CORS_ORIGINS` and `FRONTEND_URL` in `wrangler.jsonc` are set to
+   `https://ca.technex.in`. `MONGO_DB_NAME` is set to `ca_portal`.
 3. Store `MONGO_URI` and `JWT_SECRET` as Worker secrets using
    `npx wrangler secret put MONGO_URI` and `npx wrangler secret put JWT_SECRET`.
    For recovery emails, also configure `RECOVERY_SECRET`, `SMTP_HOST`, `SMTP_PORT`,
