@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "technex-ca-backend-2027",
+  "name": "ca-backend-2027",
   "main": "cloudflare/worker.ts",
   "compatibility_date": "2026-12-23",
   "observability": { "enabled": true },
